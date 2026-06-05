@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoxLink - Free Voice Call</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  background: #0d0d1a;
+  color: #e8e6f0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.app {
+  width: 100%;
+  max-width: 420px;
+  background: #13131f;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  position: relative;
+  min-height: 580px;
+  display: flex;
+  flex-direction: column;
+}
+.header {
+  background: linear-gradient(135deg, #1a0a2e, #0d1a2e);
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.logo { font-size: 18px; font-weight: 700; color: #a78bfa; }
+.logo span { color: #e8e6f0; font-weight: 300; }
+.badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+.badge.green { background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.25); }
+.badge.red   { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.25); }
+
+/* TABS */
+.tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,0.06); flex-shrink: 0; }
+.tab-btn {
+  flex: 1; padding: 12px 8px;
+  background: none; border: none;
+  color: rgba(232,230,240,0.4);
+  font-size: 13px; font-family: inherit;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tab-btn.active { color: #a78bfa; border-bottom-color: #a78bfa; }
+.tab-btn:hover:not(.active) { color: rgba(232,230,240,0.7); }
+.cnt-badge {
+  font-size: 10px; background: rgba(167,139,250,0.2);
+  padding: 1px 6px; border-radius: 10px; display: none;
+}
+
+/* SCREENS */
+.screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.screen.active { display: flex; }
+
+/* DIALPAD */
+.dialpad-wrap { padding: 20px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+label { font-size: 11px; color: rgba(167,139,250,0.7); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 6px; }
+input[type=text] {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #e8e6f0; font-size: 14px;
+  outline: none; transition: border-color 0.2s; font-family: inherit;
+}
+input:focus { border-color: rgba(167,139,250,0.5); }
+input::placeholder { color: rgba(255,255,255,0.2); }
+
+.my-id-box {
+  background: rgba(167,139,250,0.07);
+  border: 1px dashed rgba(167,139,250,0.3);
+  border-radius: 12px; padding: 12px 14px; display: none;
+}
+.my-id-label { font-size: 11px; color: rgba(167,139,250,0.6); margin-bottom: 6px; }
+.my-id-row { display: flex; align-items: center; gap: 8px; }
+.my-id-value { font-size: 15px; font-weight: 700; color: #a78bfa; letter-spacing: 1px; word-break: break-all; flex: 1; }
+.sm-btn {
+  background: rgba(167,139,250,0.15);
+  border: 1px solid rgba(167,139,250,0.25);
+  border-radius: 8px; padding: 5px 10px;
+  color: #a78bfa; font-size: 11px;
+  cursor: pointer; font-family: inherit;
+  white-space: nowrap; transition: background 0.2s; flex-shrink: 0;
+}
+.sm-btn:hover { background: rgba(167,139,250,0.25); }
+.sm-btn.green { background: rgba(52,211,153,0.1); border-color: rgba(52,211,153,0.2); color: #34d399; }
+
+.peer-row { display: flex; gap: 8px; }
+.peer-row input { flex: 1; }
+.contacts-pick-btn {
+  background: rgba(167,139,250,0.1);
+  border: 1px solid rgba(167,139,250,0.2);
+  border-radius: 12px; padding: 0 16px;
+  color: #a78bfa; font-size: 18px;
+  cursor: pointer; font-family: inherit;
+  transition: background 0.2s; flex-shrink: 0;
+}
+.contacts-pick-btn:hover { background: rgba(167,139,250,0.2); }
+
+.btn-main {
+  background: linear-gradient(135deg, #7c3aed, #a78bfa);
+  border: none; border-radius: 14px;
+  padding: 15px; color: white;
+  font-size: 15px; font-weight: 600;
+  cursor: pointer; width: 100%;
+  transition: opacity 0.2s, transform 0.1s; font-family: inherit;
+}
+.btn-main:hover { opacity: 0.9; }
+.btn-main:active { transform: scale(0.98); }
+.btn-main:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* CONTACTS */
+.contacts-wrap { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.contacts-toolbar {
+  padding: 12px 14px 8px;
+  display: flex; gap: 8px; align-items: center; flex-shrink: 0;
+}
+.search-inp {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px; padding: 9px 12px;
+  color: #e8e6f0; font-size: 13px;
+  outline: none; font-family: inherit;
+}
+.search-inp:focus { border-color: rgba(167,139,250,0.4); }
+.search-inp::placeholder { color: rgba(255,255,255,0.2); }
+.add-btn {
+  background: rgba(167,139,250,0.12);
+  border: 1px solid rgba(167,139,250,0.2);
+  border-radius: 10px; padding: 9px 16px;
+  color: #a78bfa; font-size: 20px;
+  cursor: pointer; font-family: inherit;
+  transition: background 0.2s; flex-shrink: 0;
+}
+.add-btn:hover { background: rgba(167,139,250,0.22); }
+
+.clist { flex: 1; overflow-y: auto; padding: 4px 0 12px; }
+.clist::-webkit-scrollbar { width: 3px; }
+.clist::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+.c-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px; margin: 2px 8px;
+  transition: background 0.15s;
+}
+.c-item:hover { background: rgba(255,255,255,0.04); }
+.c-av {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.c-info { flex: 1; min-width: 0; }
+.c-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-id { font-size: 11px; color: rgba(232,230,240,0.3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-acts { display: flex; gap: 5px; flex-shrink: 0; }
+.c-act {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: none; cursor: pointer; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s, transform 0.1s; font-family: inherit;
+}
+.c-act:active { transform: scale(0.88); }
+.c-act.call { background: rgba(52,211,153,0.12); color: #34d399; }
+.c-act.call:hover { background: rgba(52,211,153,0.22); }
+.c-act.edit { background: rgba(167,139,250,0.1); color: #a78bfa; }
+.c-act.edit:hover { background: rgba(167,139,250,0.2); }
+.c-act.del { background: rgba(248,113,113,0.1); color: #f87171; }
+.c-act.del:hover { background: rgba(248,113,113,0.2); }
+
+.empty {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px;
+  color: rgba(232,230,240,0.25); padding: 40px 24px; text-align: center;
+}
+.empty .eicon { font-size: 36px; opacity: 0.35; }
+.empty p { font-size: 13px; line-height: 1.7; }
+
+/* MODAL */
+.overlay {
+  display: none; position: absolute; inset: 0;
+  background: rgba(10,10,20,0.93); border-radius: 24px;
+  z-index: 200; align-items: flex-end; justify-content: center;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: #1c1c2e;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px 20px 0 0;
+  padding: 22px; width: 100%;
+  display: flex; flex-direction: column; gap: 14px;
+  max-height: 85vh; overflow-y: auto;
+}
+.modal-hdr { display: flex; align-items: center; justify-content: space-between; }
+.modal-ttl { font-size: 15px; font-weight: 600; }
+.modal-x {
+  background: rgba(255,255,255,0.07); border: none; border-radius: 50%;
+  width: 28px; height: 28px; color: rgba(232,230,240,0.5);
+  font-size: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-family: inherit;
+}
+.modal-x:hover { background: rgba(255,255,255,0.12); }
+.mlabel { font-size: 11px; color: rgba(167,139,250,0.6); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+.minput {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px; padding: 11px 14px;
+  color: #e8e6f0; font-size: 14px;
+  outline: none; font-family: inherit; transition: border-color 0.2s;
+}
+.minput:focus { border-color: rgba(167,139,250,0.5); }
+.minput::placeholder { color: rgba(255,255,255,0.2); }
+.color-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.cdot {
+  width: 26px; height: 26px; border-radius: 50%;
+  cursor: pointer; border: 2px solid transparent;
+  transition: transform 0.1s, border-color 0.15s;
+}
+.cdot:hover { transform: scale(1.15); }
+.cdot.sel { border-color: white; transform: scale(1.1); }
+.btn-save {
+  background: linear-gradient(135deg, #7c3aed, #a78bfa);
+  border: none; border-radius: 12px;
+  padding: 13px; color: white;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer; width: 100%; font-family: inherit;
+}
+.btn-save:hover { opacity: 0.9; }
+
+/* CALL SCREEN */
+.callscreen {
+  display: none; flex-direction: column;
+  align-items: center; padding: 36px 24px 30px; flex: 1;
+}
+.av-wrap { position: relative; margin-bottom: 20px; }
+.big-av {
+  width: 100px; height: 100px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; font-weight: 700;
+}
+.pulse {
+  position: absolute; inset: -10px; border-radius: 50%;
+  border: 2px solid rgba(167,139,250,0.5);
+  animation: pa 1.6s ease-out infinite; display: none;
+}
+@keyframes pa { 0%{transform:scale(1);opacity:0.8} 100%{transform:scale(1.35);opacity:0} }
+.peer-nm { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.c-stat { font-size: 13px; color: rgba(232,230,240,0.4); }
+.timer { font-size: 30px; font-weight: 300; color: rgba(167,139,250,0.8); letter-spacing: 4px; margin: 14px 0 28px; }
+.waves { display: flex; align-items: center; gap: 4px; height: 32px; margin-bottom: 28px; }
+.wb { width: 4px; background: rgba(167,139,250,0.25); border-radius: 4px; height: 6px; }
+.wb.on { animation: wa 0.75s ease-in-out infinite; }
+.wb:nth-child(1){animation-delay:0s}.wb:nth-child(2){animation-delay:.1s}
+.wb:nth-child(3){animation-delay:.2s}.wb:nth-child(4){animation-delay:.3s}
+.wb:nth-child(5){animation-delay:.15s}.wb:nth-child(6){animation-delay:.05s}
+.wb:nth-child(7){animation-delay:.25s}
+@keyframes wa{0%,100%{height:6px;background:rgba(167,139,250,0.25)}50%{height:26px;background:rgba(167,139,250,0.8)}}
+.ctrls { display: flex; gap: 16px; align-items: center; }
+.cbtn {
+  width: 54px; height: 54px; border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #e8e6f0; font-size: 20px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s, transform 0.1s; font-family: inherit;
+}
+.cbtn:hover { background: rgba(255,255,255,0.12); }
+.cbtn:active { transform: scale(0.9); }
+.cbtn.off { background: rgba(248,113,113,0.15); border-color: rgba(248,113,113,0.3); color: #f87171; }
+.endbtn {
+  width: 66px; height: 66px; border-radius: 50%;
+  background: #dc2626; border: none; color: white; font-size: 24px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 24px rgba(220,38,38,0.4);
+  transition: background 0.2s, transform 0.1s; font-family: inherit;
+}
+.endbtn:hover { background: #b91c1c; }
+.endbtn:active { transform: scale(0.93); }
+
+/* VIDEO CALL */
+.video-area {
+  display: none;
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0a0a14;
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+.video-area.active { display: block; }
+#remoteVideo {
+  width: 100%; display: block;
+  border-radius: 16px;
+  background: #0a0a14;
+  min-height: 200px;
+  object-fit: cover;
+}
+#localVideo {
+  position: absolute;
+  bottom: 10px; right: 10px;
+  width: 90px; height: 120px;
+  border-radius: 10px;
+  border: 2px solid rgba(167,139,250,0.5);
+  object-fit: cover;
+  background: #111;
+  cursor: pointer;
+  transition: transform 0.2s;
+  z-index: 10;
+}
+#localVideo:hover { transform: scale(1.05); }
+.video-off-placeholder {
+  width: 100%; min-height: 200px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px; color: rgba(167,139,250,0.3);
+  flex-direction: column; gap: 10px;
+}
+.video-off-placeholder span { font-size: 12px; color: rgba(232,230,240,0.2); }
+.cbtn.video-on { background: rgba(52,211,153,0.15); border-color: rgba(52,211,153,0.3); color: #34d399; }
+
+/* CALL TYPE TOGGLE */
+.call-type-row { display: flex; gap: 8px; margin-top: 4px; }
+.call-type-btn {
+  flex: 1; padding: 11px 8px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px; color: rgba(232,230,240,0.5);
+  font-size: 13px; cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.call-type-btn.active {
+  background: rgba(124,58,237,0.2);
+  border-color: rgba(167,139,250,0.4);
+  color: #a78bfa;
+}
+.call-type-btn:hover:not(.active) { background: rgba(255,255,255,0.08); color: rgba(232,230,240,0.7); }
+
+/* INCOMING */
+.incoming {
+  display: none; position: absolute; inset: 0;
+  background: rgba(13,13,26,0.97); border-radius: 24px;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; z-index: 300;
+}
+.incoming h2 { font-size: 20px; }
+.incoming p { font-size: 13px; color: rgba(232,230,240,0.4); }
+.inc-btns { display: flex; gap: 20px; }
+.inc-a {
+  background: #16a34a; border: none; border-radius: 50%;
+  width: 64px; height: 64px; color: white; font-size: 24px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 20px rgba(22,163,74,0.4); font-family: inherit;
+}
+.inc-r {
+  background: #dc2626; border: none; border-radius: 50%;
+  width: 64px; height: 64px; color: white; font-size: 24px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-family: inherit;
+}
+
+#toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: #1f1f35; border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px; padding: 10px 20px;
+  font-size: 13px; color: #e8e6f0;
+  opacity: 0; transition: opacity 0.3s, transform 0.3s;
+  z-index: 9999; white-space: nowrap; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">Stocki<span>voz</span> &#128222;</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="badge red" id="statusBadge">Jod raha hai...</div>
+      
+    </div>
+  </div>
+
+  <!-- TURN WARNING BANNER -->
+  <div id="turnWarnBanner" style="display:none;background:rgba(248,113,113,0.1);border-bottom:1px solid rgba(248,113,113,0.2);padding:8px 14px;align-items:center;gap:8px;flex-shrink:0;">
+    <span style="font-size:12px;color:#f87171;flex:1;">⚠️ TURN setup nahi — different network par call nahi hogi</span>
+    <button onclick="openTurnSettings()" style="background:rgba(248,113,113,0.15);border:1px solid rgba(248,113,113,0.3);border-radius:8px;padding:4px 12px;color:#f87171;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;">Setup karein</button>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs" id="mainTabs">
+    <button class="tab-btn active" onclick="switchTab('dialpad')" id="tab-dialpad">&#128222; Dial</button>
+    <button class="tab-btn" onclick="switchTab('contacts')" id="tab-contacts">
+      &#128101; Contacts <span class="cnt-badge" id="cntBadge">0</span>
+    </button>
+  </div>
+
+  <!-- DIALPAD -->
+  <div class="screen active" id="screen-dialpad">
+    <div class="dialpad-wrap">
+      <div>
+        <label>Apna Naam</label>
+        <input type="text" id="myName" placeholder="Jaise: Ali Hassan" maxlength="20" />
+      </div>
+
+      <div class="my-id-box" id="myIdBox">
+        <div class="my-id-label">&#128273; Aapka ID — Hamesha same rehta hai</div>
+        <div class="my-id-row">
+          <div class="my-id-value" id="myIdDisplay">---</div>
+          <button class="sm-btn" onclick="copyMyId()">&#128203; Copy</button>
+          <button class="sm-btn green" onclick="quickSave()">+ Save</button>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:rgba(232,230,240,0.25);display:flex;align-items:center;justify-content:space-between;">
+          <span>&#128504; Refresh ke baad bhi same ID milega</span>
+          <button onclick="resetMyId()" style="background:none;border:none;color:rgba(248,113,113,0.5);font-size:11px;cursor:pointer;font-family:inherit;padding:0;">ID Reset</button>
+        </div>
+      </div>
+
+      <div>
+        <label>Dusre ka ID</label>
+        <div class="peer-row">
+          <input type="text" id="peerIdInput" placeholder="ID paste karein..." />
+          <button class="contacts-pick-btn" onclick="openPicker()" title="Contacts">&#128101;</button>
+        </div>
+      </div>
+
+      <div>
+        <label>Call Qisam</label>
+        <div class="call-type-row">
+          <button class="call-type-btn active" id="btnVoice" onclick="setCallType('voice')">&#127897;&#65039; Awaaz</button>
+          <button class="call-type-btn" id="btnVideo" onclick="setCallType('video')">&#128249; Video</button>
+        </div>
+      </div>
+
+      <button class="btn-main" id="callBtn" onclick="makeCall()" disabled>&#128222; Call Karein</button>
+    </div>
+  </div>
+
+  <!-- CONTACTS -->
+  <div class="screen" id="screen-contacts">
+    <div class="contacts-wrap">
+      <div class="contacts-toolbar">
+        <input type="text" class="search-inp" id="searchInp" placeholder="&#128269; Search..." oninput="renderContacts()" />
+        <button class="add-btn" onclick="openAddModal(null)" title="Add">&#43;</button>
+      </div>
+      <div class="clist" id="cList"></div>
+    </div>
+  </div>
+
+  <!-- CALL SCREEN -->
+  <div class="callscreen" id="callScreen">
+    <!-- VIDEO AREA -->
+    <div class="video-area" id="videoArea">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="localVideo" autoplay playsinline muted></video>
+      <div class="video-off-placeholder" id="videoPlaceholder" style="display:none;">
+        &#128249;<span>Video band hai</span>
+      </div>
+    </div>
+
+    <div class="av-wrap" id="avWrap">
+      <div class="pulse" id="pulseRing"></div>
+      <div class="big-av" id="callAv">?</div>
+    </div>
+    <div class="peer-nm" id="peerNm">---</div>
+    <div class="c-stat" id="cStat">Jod rahe hain...</div>
+    <div class="timer" id="timerEl">00:00</div>
+    <div class="waves">
+      <div class="wb"></div><div class="wb"></div><div class="wb"></div>
+      <div class="wb"></div><div class="wb"></div><div class="wb"></div>
+      <div class="wb"></div>
+    </div>
+    <div class="ctrls">
+      <button class="cbtn" id="muteBtn" onclick="toggleMute()">&#127897;&#65039;</button>
+      <button class="cbtn" id="videoBtn" onclick="toggleVideo()" style="display:none;">&#128249;</button>
+      <button class="endbtn" onclick="endCall()">&#9742;&#65039;</button>
+      <button class="cbtn" id="camFlipBtn" onclick="flipCamera()" style="display:none;" title="Camera palten">&#128260;</button>
+      <button class="cbtn" id="spkBtn" onclick="toggleSpeaker()">&#128266;</button>
+    </div>
+  </div>
+
+  <!-- INCOMING -->
+  <div class="incoming" id="incOverlay">
+    <div id="incAv" style="width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;">?</div>
+    <h2 id="incName">---</h2>
+    <p id="incId">---</p>
+    <p id="incCallType" style="font-size:13px;color:rgba(167,139,250,0.7);margin-top:-8px;"></p>
+    <div class="inc-btns">
+      <button class="inc-a" onclick="acceptCall()">&#128222;</button>
+      <button class="inc-r" onclick="rejectCall()">&#9742;&#65039;</button>
+    </div>
+  </div>
+
+  <!-- ADD/EDIT MODAL -->
+  <div class="overlay" id="addModal">
+    <div class="modal">
+      <div class="modal-hdr">
+        <div class="modal-ttl" id="modalTtl">Naya Contact</div>
+        <button class="modal-x" onclick="closeModal()">&#10005;</button>
+      </div>
+      <div>
+        <div class="mlabel">Naam</div>
+        <input type="text" class="minput" id="mName" placeholder="Contact ka naam..." maxlength="24" />
+      </div>
+      <div>
+        <div class="mlabel">VoxLink ID</div>
+        <input type="text" class="minput" id="mPeerId" placeholder="Jaise: ali-x7k2..." />
+      </div>
+      <div>
+        <div class="mlabel">Rang chunein</div>
+        <div class="color-row" id="colorRow"></div>
+      </div>
+      <button class="btn-save" onclick="saveContact()">&#10003; Save Karein</button>
+    </div>
+  </div>
+
+  <!-- PICKER MODAL -->
+  <div class="overlay" id="pickerModal">
+    <div class="modal" style="max-height:75vh;overflow:hidden;gap:10px;">
+      <div class="modal-hdr">
+        <div class="modal-ttl">Contact Chunein</div>
+        <button class="modal-x" onclick="closePicker()">&#10005;</button>
+      </div>
+      <input type="text" class="minput" id="pSearch" placeholder="Search..." oninput="renderPicker()" />
+      <div id="pList" style="overflow-y:auto;flex:1;max-height:50vh;"></div>
+    </div>
+  </div>
+
+  <!-- TURN SETTINGS MODAL -->
+  <div class="overlay" id="turnOverlay">
+    <div class="modal" style="gap:12px;">
+      <div class="modal-hdr">
+        <div class="modal-ttl">&#9881; TURN Server Setup</div>
+        <button class="modal-x" onclick="closeTurnSettings()">&#10005;</button>
+      </div>
+      <div id="turnStatusMsg" style="font-size:12px;padding:8px 12px;background:rgba(255,255,255,0.04);border-radius:8px;">Checking...</div>
+      <div style="background:rgba(167,139,250,0.07);border:1px solid rgba(167,139,250,0.15);border-radius:10px;padding:12px;font-size:12px;line-height:1.7;color:rgba(232,230,240,0.7);">
+        <div style="color:#a78bfa;font-weight:600;margin-bottom:6px;">&#128203; Free TURN 5 minute mein:</div>
+        <div>1. <a href="https://dashboard.metered.ca/signup" target="_blank" style="color:#a78bfa;">dashboard.metered.ca/signup</a> par jao</div>
+        <div>2. Free account banao (no credit card)</div>
+        <div>3. Apps &#8594; TURN Credentials section mein jao</div>
+        <div>4. Username &amp; Credential copy karo</div>
+        <div>5. Neeche paste karo &amp; Save karein</div>
+        <div style="margin-top:6px;color:rgba(232,230,240,0.4);">Free plan: 50GB/month — kafi hai ghanton ki calls ke liye</div>
+      </div>
+      <div>
+        <div class="mlabel">Metered.ca Username</div>
+        <input type="text" class="minput" id="turnUser" placeholder="Jaise: abc123def456..." />
+      </div>
+      <div>
+        <div class="mlabel">Metered.ca Credential</div>
+        <input type="text" class="minput" id="turnPass" placeholder="Aapka credential..." />
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="testTurnBtn" onclick="testTurnConnection()" style="flex:1;background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.2);border-radius:10px;padding:11px;color:#a78bfa;font-size:13px;cursor:pointer;font-family:inherit;">Test karein</button>
+        <button onclick="saveTurnSettings()" style="flex:2;background:linear-gradient(135deg,#7c3aed,#a78bfa);border:none;border-radius:10px;padding:11px;color:white;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">&#10003; Save &amp; Restart</button>
+      </div>
+      <button onclick="clearTurnSettings()" style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.15);border-radius:10px;padding:9px;color:#f87171;font-size:12px;cursor:pointer;font-family:inherit;">Credentials hata do</button>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+<audio id="remoteAudio" playsinline autoplay style="display:none;"></audio>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// STATE
+var peer=null, currentCall=null, incomingCallObj=null;
+var localStream=null, isMuted=false, isSpeakerOff=false;
+var timerInt=null, secs=0, editingId=null, selColor='#7c3aed';
+var wakeLock=null;
+var isVideoCall=false, isVideoOff=false, localVideoStream=null;
+var facingMode='user';
+
+var COLORS=['#7c3aed','#2563eb','#059669','#d97706','#dc2626','#db2777','#0891b2','#65a30d'];
+var CBGS={
+  '#7c3aed':'rgba(124,58,237,0.18)','#2563eb':'rgba(37,99,235,0.18)',
+  '#059669':'rgba(5,150,105,0.18)','#d97706':'rgba(217,119,6,0.18)',
+  '#dc2626':'rgba(220,38,38,0.18)','#db2777':'rgba(219,39,119,0.18)',
+  '#0891b2':'rgba(8,145,178,0.18)','#65a30d':'rgba(101,163,13,0.18)'
+};
+
+// CONTACTS STORAGE
+function loadC(){ try{ return JSON.parse(localStorage.getItem('vlContacts')||'[]'); }catch(e){return[];} }
+function saveC(l){ localStorage.setItem('vlContacts', JSON.stringify(l)); }
+
+// UTILS
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escA(s){ return String(s).replace(/'/g,"\\'"); }
+function initials(n){
+  var p=n.trim().split(' ');
+  return p.length>=2?(p[0][0]+p[1][0]).toUpperCase():n.slice(0,2).toUpperCase();
+}
+var toastTimer=null;
+function toast(msg,dur){
+  dur=dur||3000;
+  var t=document.getElementById('toast');
+  clearTimeout(toastTimer);
+  t.classList.remove('show');
+  // Small delay so re-show animates
+  setTimeout(function(){
+    t.textContent=msg; t.classList.add('show');
+    toastTimer=setTimeout(function(){t.classList.remove('show');},dur);
+  },50);
+}
+function setStatus(txt,cls){
+  var b=document.getElementById('statusBadge');
+  b.textContent=txt; b.className='badge '+cls;
+}
+
+// TABS
+function switchTab(name){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='contacts') renderContacts();
+}
+
+// CONTACTS RENDER
+function renderContacts(){
+  var list=loadC();
+  var q=(document.getElementById('searchInp').value||'').toLowerCase();
+  if(q) list=list.filter(function(c){ return c.name.toLowerCase().includes(q)||c.peerId.toLowerCase().includes(q); });
+  var badge=document.getElementById('cntBadge');
+  var all=loadC();
+  badge.textContent=all.length; badge.style.display=all.length?'inline':'none';
+  var el=document.getElementById('cList');
+  if(!list.length){
+    el.innerHTML='<div class="empty"><div class="eicon">&#128101;</div><p>'+(q?'Koi contact nahi mila':'Abhi koi contact nahi<br>+ button se add karein')+'</p></div>';
+    return;
+  }
+  el.innerHTML=list.map(function(c){
+    var bg=CBGS[c.color]||'rgba(124,58,237,0.18)';
+    var col=c.color||'#7c3aed';
+    return '<div class="c-item">'+
+      '<div class="c-av" style="background:'+bg+';color:'+col+';">'+initials(c.name)+'</div>'+
+      '<div class="c-info">'+
+        '<div class="c-name">'+esc(c.name)+'</div>'+
+        '<div class="c-id">'+esc(c.peerId)+'</div>'+
+      '</div>'+
+      '<div class="c-acts">'+
+        '<button class="c-act call" onclick="callContact(\''+escA(c.id)+'\')" title="Call">&#128222;</button>'+
+        '<button class="c-act edit" onclick="openEditModal(\''+escA(c.id)+'\')" title="Edit">&#9999;</button>'+
+        '<button class="c-act del" onclick="delContact(\''+escA(c.id)+'\')" title="Delete">&#128465;</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+// COLOR PICKER
+function buildColors(target){
+  document.getElementById(target).innerHTML=COLORS.map(function(c){
+    return '<div class="cdot'+(c===selColor?' sel':'')+'" style="background:'+c+';" onclick="pickColor(\''+c+'\',\''+target+'\')"></div>';
+  }).join('');
+}
+function pickColor(c,target){ selColor=c; buildColors(target); }
+
+// MODAL
+function openAddModal(prefillId){
+  editingId=null;
+  selColor=COLORS[Math.floor(Math.random()*COLORS.length)];
+  document.getElementById('modalTtl').textContent='Naya Contact';
+  document.getElementById('mName').value='';
+  document.getElementById('mPeerId').value=prefillId||'';
+  buildColors('colorRow');
+  document.getElementById('addModal').classList.add('open');
+}
+function openEditModal(id){
+  var c=loadC().find(function(x){return x.id===id;});
+  if(!c)return;
+  editingId=id; selColor=c.color||COLORS[0];
+  document.getElementById('modalTtl').textContent='Contact Edit Karein';
+  document.getElementById('mName').value=c.name;
+  document.getElementById('mPeerId').value=c.peerId;
+  buildColors('colorRow');
+  document.getElementById('addModal').classList.add('open');
+}
+function closeModal(){ document.getElementById('addModal').classList.remove('open'); }
+function saveContact(){
+  var name=document.getElementById('mName').value.trim();
+  var peerId=document.getElementById('mPeerId').value.trim();
+  if(!name){toast('Naam likhein');return;}
+  if(!peerId){toast('ID likhein');return;}
+  var list=loadC();
+  if(editingId){
+    list=list.map(function(c){ return c.id===editingId?{id:c.id,name:name,peerId:peerId,color:selColor}:c; });
+    toast(name+' update ho gaya ✓');
+  } else {
+    list.push({id:Date.now().toString(),name:name,peerId:peerId,color:selColor});
+    toast(name+' add ho gaya ✓');
+  }
+  saveC(list); closeModal(); renderContacts();
+}
+function delContact(id){
+  if(!confirm('Is contact ko delete karein?'))return;
+  saveC(loadC().filter(function(c){return c.id!==id;}));
+  renderContacts(); toast('Delete ho gaya');
+}
+
+// QUICK SAVE
+function quickSave(){
+  var myId=document.getElementById('myIdDisplay').textContent;
+  if(myId==='---')return;
+  openAddModal(myId);
+  setTimeout(function(){
+    document.getElementById('mName').value=document.getElementById('myName').value.trim()||'Mera ID';
+  },30);
+}
+function copyMyId(){
+  var id=document.getElementById('myIdDisplay').textContent;
+  if(navigator.clipboard){ navigator.clipboard.writeText(id).then(function(){toast('ID copy ho gayi! ✓');}); }
+  else { var el=document.getElementById('myIdDisplay'); var r=document.createRange(); r.selectNode(el); window.getSelection().removeAllRanges(); window.getSelection().addRange(r); document.execCommand('copy'); toast('ID copy ho gayi!'); }
+}
+
+// PICKER
+function openPicker(){
+  document.getElementById('pSearch').value='';
+  renderPicker();
+  document.getElementById('pickerModal').classList.add('open');
+}
+function closePicker(){ document.getElementById('pickerModal').classList.remove('open'); }
+function renderPicker(){
+  var list=loadC();
+  var q=(document.getElementById('pSearch').value||'').toLowerCase();
+  if(q) list=list.filter(function(c){return c.name.toLowerCase().includes(q)||c.peerId.toLowerCase().includes(q);});
+  var el=document.getElementById('pList');
+  if(!list.length){ el.innerHTML='<div style="padding:20px;text-align:center;color:rgba(232,230,240,0.3);font-size:13px;">Koi contact nahi</div>'; return; }
+  el.innerHTML=list.map(function(c){
+    var bg=CBGS[c.color]||'rgba(124,58,237,0.18)'; var col=c.color||'#7c3aed';
+    return '<div class="c-item" onclick="pickC(\''+escA(c.id)+'\')" style="cursor:pointer;">'+
+      '<div class="c-av" style="background:'+bg+';color:'+col+';">'+initials(c.name)+'</div>'+
+      '<div class="c-info"><div class="c-name">'+esc(c.name)+'</div><div class="c-id">'+esc(c.peerId)+'</div></div>'+
+      '<div style="color:rgba(52,211,153,0.7);font-size:16px;">&#10140;</div>'+
+    '</div>';
+  }).join('');
+}
+function pickC(id){
+  var c=loadC().find(function(x){return x.id===id;});
+  if(!c)return;
+  document.getElementById('peerIdInput').value=c.peerId;
+  closePicker(); toast(c.name+' select ho gaya');
+}
+function callContact(id){
+  var c=loadC().find(function(x){return x.id===id;});
+  if(!c)return;
+  document.getElementById('peerIdInput').value=c.peerId;
+  switchTab('dialpad');
+  setTimeout(makeCall,80);
+}
+
+// CALL TYPE
+function setCallType(type){
+  isVideoCall=(type==='video');
+  document.getElementById('btnVoice').classList.toggle('active', !isVideoCall);
+  document.getElementById('btnVideo').classList.toggle('active', isVideoCall);
+  document.getElementById('callBtn').innerHTML=isVideoCall?'&#128249; Video Call Karein':'&#128222; Call Karein';
+}
+
+// AUDIO
+// KEY FIX: Sirf browser built-in processing use karo.
+// Custom WebAudio chain (filters/compressor) microphone signal ko dobara process
+// karti hai jis se latency aur distortion BADHTI hai — isliye bilkul hatayi.
+async function getAudio(){
+  // Echo fix: echoCancellation=true (strict), autoGainControl=false (AGC feedback ka cause hai)
+  try {
+    var stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl:  false,
+        channelCount:     { exact: 1 },
+        sampleRate:       { ideal: 48000 }
+      },
+      video: false
+    });
+    return stream;
+  } catch(e) {}
+  // Fallback
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
+      video: false
+    });
+  } catch(e) {}
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  } catch(e) {
+    toast('Microphone ki permission nahi mili!');
+    return null;
+  }
+}
+
+async function getMedia(withVideo){
+  if(!withVideo) return getAudio();
+  try {
+    var stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:false },
+      video: { facingMode: facingMode, width:{ideal:1280}, height:{ideal:720} }
+    });
+    return stream;
+  } catch(e) {
+    toast('Camera permission nahi mili — sirf awaaz se try kar raha hai...');
+    return getAudio();
+  }
+}
+
+// PEER
+function getSavedId(){
+  // Pehle se saved ID wapas karo, warna naya banao aur save karo
+  var saved=localStorage.getItem('vlMyPeerId');
+  if(saved) return saved;
+  var name=document.getElementById('myName').value.trim()||'user';
+  var clean=name.replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,8)||'user';
+  var rand=Math.random().toString(36).slice(2,6);
+  var newId=clean+'-'+rand;
+  localStorage.setItem('vlMyPeerId',newId);
+  return newId;
+}
+
+// TURN Credentials helpers
+function getTurnCreds(){ try{ return JSON.parse(localStorage.getItem('vlTurnCreds')||'null'); }catch(e){return null;} }
+function saveTurnCreds(u,c){ localStorage.setItem('vlTurnCreds',JSON.stringify({u:u,c:c})); }
+function clearTurnCreds(){ localStorage.removeItem('vlTurnCreds'); }
+
+function openTurnSettings(){
+  var creds=getTurnCreds();
+  document.getElementById('turnUser').value=creds?creds.u:'';
+  document.getElementById('turnPass').value=creds?creds.c:'';
+  updateTurnStatus();
+  document.getElementById('turnOverlay').classList.add('open');
+}
+function closeTurnSettings(){ document.getElementById('turnOverlay').classList.remove('open'); }
+function updateTurnStatus(){
+  var creds=getTurnCreds();
+  var el=document.getElementById('turnStatusMsg');
+  if(creds&&creds.u&&creds.c){
+    el.style.color='#34d399';
+    el.textContent='✓ TURN active — different network calls kaam karengi';
+  } else {
+    el.style.color='#f87171';
+    el.textContent='✗ TURN nahi — sirf same WiFi par call hogi';
+  }
+}
+function saveTurnSettings(){
+  var u=document.getElementById('turnUser').value.trim();
+  var c=document.getElementById('turnPass').value.trim();
+  if(!u||!c){ toast('Username aur Credential dono likhein'); return; }
+  saveTurnCreds(u,c);
+  updateTurnStatus();
+  toast('TURN save ho gaya! App reload ho raha hai...',2000);
+  setTimeout(function(){ location.reload(); },2000);
+}
+function clearTurnSettings(){
+  if(!confirm('TURN credentials hata dein?')) return;
+  clearTurnCreds();
+  document.getElementById('turnUser').value='';
+  document.getElementById('turnPass').value='';
+  updateTurnStatus();
+  toast('TURN hataya — app reload ho raha hai...',2000);
+  setTimeout(function(){ location.reload(); },2000);
+}
+function testTurnConnection(){
+  var u='255e2d1186509c19213e6acb';
+  var c='uFQHcEG9RaNkRzNr';
+  var btn=document.getElementById('testTurnBtn');
+  btn.disabled=true; btn.textContent='Testing...';
+  var pc=new RTCPeerConnection({iceServers:[
+    {urls:'turn:global.relay.metered.ca:80',username:u,credential:c},
+    {urls:'turn:global.relay.metered.ca:443',username:u,credential:c},
+  ]});
+  pc.createDataChannel('t');
+  var found=false;
+  pc.onicecandidate=function(e){
+    if(e.candidate&&e.candidate.candidate.includes('relay')){
+      found=true;
+      toast('✓ TURN kaam kar raha hai! Save karein.',4000);
+      btn.disabled=false; btn.textContent='Test karein';
+      pc.close();
+    }
+  };
+  pc.createOffer().then(function(o){ return pc.setLocalDescription(o); });
+  setTimeout(function(){
+    if(!found){
+      toast('✗ TURN fail — credentials check karein',4000);
+      btn.disabled=false; btn.textContent='Test karein';
+      try{pc.close();}catch(e){}
+    }
+  },8000);
+}
+
+function initPeer(){
+  var myId=getSavedId();
+
+  // ─── TURN/STUN Configuration (Hardcoded) ───────────────────
+  var TURN_USER = '255e2d1186509c19213e6acb';
+  var TURN_CRED = 'uFQHcEG9RaNkRzNr';
+  var iceServers = [
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:'stun:stun1.l.google.com:19302'},
+    {urls:'stun:stun2.l.google.com:19302'},
+    {urls:'stun:stun3.l.google.com:19302'},
+    {urls:'stun:stun4.l.google.com:19302'},
+    {urls:'stun:stun.cloudflare.com:3478'},
+    {urls:'stun:global.stun.twilio.com:3478'},
+    {urls:'stun:stun.relay.metered.ca:80'},
+    {urls:'turn:global.relay.metered.ca:80',                username:TURN_USER, credential:TURN_CRED},
+    {urls:'turn:global.relay.metered.ca:80?transport=tcp',  username:TURN_USER, credential:TURN_CRED},
+    {urls:'turn:global.relay.metered.ca:443',               username:TURN_USER, credential:TURN_CRED},
+    {urls:'turns:global.relay.metered.ca:443?transport=tcp',username:TURN_USER, credential:TURN_CRED},
+  ];
+  console.log('TURN ready — cross-network calls enabled');
+
+  peer=new Peer(myId,{host:'0.peerjs.com',secure:true,port:443,path:'/',debug:1,
+    config:{
+      iceServers: iceServers,
+      sdpSemantics:'unified-plan',
+      iceTransportPolicy:'all',
+      iceCandidatePoolSize: 15,
+      bundlePolicy: 'max-bundle',
+      rtcpMuxPolicy: 'require'
+    }
+  });
+  // Keepalive — connection alive rakhne ke liye (hour-long calls ke liye)
+  setInterval(function(){
+    if(peer&&!peer.disconnected&&!peer.destroyed){
+      try{peer.socket.send({type:'HEARTBEAT'});}catch(e){}
+    }
+  },25000);
+  peer.on('open',function(id){
+    setStatus('Online ✓','green');
+    localStorage.setItem('vlMyPeerId',id);
+    document.getElementById('myIdBox').style.display='block';
+    document.getElementById('myIdDisplay').textContent=id;
+    document.getElementById('callBtn').disabled=false;
+    // TURN credentials hardcoded — no warning needed
+    toast('Tayaar! ID copy karein',3500);
+  });
+  peer.on('error',function(err){
+    if(err.type==='peer-unavailable'){toast('ID nahi mili');setStatus('Online ✓','green');}
+    else{setStatus('Error','red');toast('Error: '+err.type);}
+  });
+  peer.on('disconnected',function(){setStatus('Disconnected','red');setTimeout(function(){try{peer.reconnect();}catch(e){}},2000);});
+  peer.on('call',function(call){
+    incomingCallObj=call;
+    var cName=(call.metadata&&call.metadata.name)?call.metadata.name:call.peer;
+    var match=loadC().find(function(c){return c.peerId===call.peer;});
+    var dName=match?match.name:cName;
+    var col=match?match.color:'#7c3aed';
+    var bg=CBGS[col]||'rgba(124,58,237,0.18)';
+    var av=document.getElementById('incAv');
+    av.style.background=bg; av.style.color=col; av.textContent=initials(dName);
+    document.getElementById('incName').textContent=dName;
+    document.getElementById('incId').textContent=call.peer;
+    var isVid=(call.metadata&&call.metadata.video);
+    document.getElementById('incCallType').textContent=isVid?'📹 Video Call':'🎙️ Awaaz Call';
+    document.getElementById('incOverlay').style.display='flex';
+    toast(dName+' ki '+(isVid?'video':'') +' call aa rahi hai!',5000);
+  });
+}
+
+async function acceptCall(){
+  document.getElementById('incOverlay').style.display='none';
+  if(!incomingCallObj)return;
+  var incomingIsVideo=(incomingCallObj.metadata&&incomingCallObj.metadata.video);
+  localStream=await getMedia(incomingIsVideo); if(!localStream)return;
+  incomingCallObj.answer(localStream); currentCall=incomingCallObj;
+  isVideoCall=incomingIsVideo;
+  var dName=document.getElementById('incName').textContent;
+  var col=document.getElementById('incAv').style.color;
+  showCallScreen(dName,col); setupListeners(currentCall,dName);
+  if(isVideoCall) setupLocalVideo(localStream);
+  incomingCallObj=null;
+}
+function rejectCall(){
+  document.getElementById('incOverlay').style.display='none';
+  if(incomingCallObj){try{incomingCallObj.close();}catch(e){}incomingCallObj=null;}
+  toast('Call reject kar di');
+}
+async function makeCall(){
+  var peerId=document.getElementById('peerIdInput').value.trim();
+  if(!peerId){toast('Pehle ID likhein');return;}
+  if(!peer||peer.disconnected){toast('Network se jud raha hai, thoda intezaar karein');return;}
+  var name=document.getElementById('myName').value.trim()||'Caller';
+  var match=loadC().find(function(c){return c.peerId===peerId;});
+  var dName=match?match.name:peerId;
+  var col=match?match.color:'#7c3aed';
+  localStream=await getMedia(isVideoCall); if(!localStream)return;
+  var call=peer.call(peerId,localStream,{metadata:{name:name,video:isVideoCall}});
+  if(!call){toast('Call nahi ho saki');return;}
+  currentCall=call; showCallScreen(dName,col); setupListeners(call,dName);
+  if(isVideoCall) setupLocalVideo(localStream);
+  // 10 second timeout — TURN-only mode try karo
+  var noStreamTimer=setTimeout(function(){
+    if(currentCall && document.getElementById('cStat').textContent.includes('Jod rahe')){
+      toast('Awaaz delay — TURN relay try kar raha hai...');
+      _tryTurnOnly(currentCall,dName);
+    }
+  },10000);
+  call.on('stream',function(){ clearTimeout(noStreamTimer); });
+  call.on('close',function(){ clearTimeout(noStreamTimer); });
+}
+function playRemoteStream(rs){
+  var a=document.getElementById('remoteAudio');
+  if(a.srcObject){ try{a.pause();}catch(e){} a.srcObject=null; }
+  a.muted=false; a.volume=1.0;
+  // Agar video tracks hain toh video element mein show karo
+  if(rs.getVideoTracks && rs.getVideoTracks().length>0){
+    var rv=document.getElementById('remoteVideo');
+    rv.srcObject=rs; rv.play().catch(function(){});
+    document.getElementById('videoArea').classList.add('active');
+    document.getElementById('avWrap').style.display='none';
+    document.getElementById('videoPlaceholder').style.display='none';
+    rv.style.display='block';
+    // Audio bhi chalay
+    a.srcObject=rs;
+  } else {
+    a.srcObject=rs;
+    document.getElementById('videoArea').classList.remove('active');
+    document.getElementById('avWrap').style.display='';
+  }
+  a.setAttribute('playsinline',''); a.setAttribute('webkit-playsinline','');
+  var p=a.play();
+  if(p) p.catch(function(err){
+    console.warn('Autoplay blocked:',err);
+    var tapBtn=document.getElementById('tapToHearBtn');
+    if(!tapBtn){
+      tapBtn=document.createElement('button'); tapBtn.id='tapToHearBtn';
+      tapBtn.textContent='\uD83D\uDD0A Awaaz sunne ke liye tap karein';
+      tapBtn.style.cssText='position:absolute;bottom:110px;left:50%;transform:translateX(-50%);background:#7c3aed;color:white;border:none;border-radius:12px;padding:12px 20px;font-size:14px;font-family:inherit;cursor:pointer;z-index:500;white-space:nowrap;box-shadow:0 4px 20px rgba(124,58,237,0.5);';
+      document.getElementById('callScreen').style.position='relative';
+      document.getElementById('callScreen').appendChild(tapBtn);
+    }
+    tapBtn.onclick=function(){ a.play().catch(function(){}); tapBtn.remove(); };
+  });
+}
+
+function setupLocalVideo(stream){
+  var lv=document.getElementById('localVideo');
+  lv.srcObject=stream; lv.play().catch(function(){});
+  document.getElementById('videoBtn').style.display='flex';
+  document.getElementById('camFlipBtn').style.display='flex';
+  isVideoOff=false;
+  document.getElementById('videoBtn').innerHTML='&#128249;';
+  document.getElementById('videoBtn').className='cbtn video-on';
+}
+
+function setupListeners(call,pName){
+  var streamReceived=false;
+  var iceFailCount=0;
+  var iceRestartTimer=null;
+  var audioWatchdog=null;
+
+  call.on('stream',function(rs){
+    if(!rs||rs.getAudioTracks().length===0){ toast('Audio track nahi mili'); return; }
+    streamReceived=true;
+    playRemoteStream(rs);
+    setConnected(pName);
+    clearInterval(audioWatchdog);
+    audioWatchdog=setInterval(function(){
+      var a=document.getElementById('remoteAudio');
+      if(currentCall&&a&&a.srcObject){
+        var tracks=a.srcObject.getAudioTracks();
+        if(tracks.length===0||tracks[0].readyState==='ended'){
+          toast('Audio recover ho raha hai...');
+          playRemoteStream(a.srcObject);
+        }
+      }
+    },30000);
+  });
+
+  if(call.peerConnection){
+    var pc=call.peerConnection;
+    pc.addEventListener('iceconnectionstatechange',function(){
+      var s=pc.iceConnectionState;
+      console.log('ICE:',s);
+      if(s==='checking'){ toast('Network se jod raha hai...'); }
+      else if(s==='connected'||s==='completed'){
+        clearTimeout(iceRestartTimer); iceFailCount=0;
+        if(!streamReceived){ toast('Connected! Awaaz aa rahi hai...'); }
+      }
+      else if(s==='failed'){
+        iceFailCount++;
+        if(iceFailCount<=2){
+          toast('TURN relay mode switch ho raha hai ('+iceFailCount+'/2)...');
+          _tryTurnOnly(call,pName);
+          try{pc.restartIce();}catch(e){}
+        } else {
+          toast('Connection fail — TURN credentials set karein (Settings icon)');
+          resetUI();
+        }
+      }
+      else if(s==='disconnected'){
+        toast('Connection toota — dobara jod raha hai...');
+        iceRestartTimer=setTimeout(function(){ try{pc.restartIce();}catch(e){}},3000);
+      }
+    });
+    pc.addEventListener('connectionstatechange',function(){
+      var s=pc.connectionState;
+      if(s==='connected'){ clearTimeout(iceRestartTimer); }
+      else if(s==='failed'){ toast('Connection fail ho gayi'); resetUI(); }
+    });
+    pc.addEventListener('track',function(evt){
+      if(!streamReceived&&evt.streams&&evt.streams[0]){
+        var rs=evt.streams[0];
+        if(rs.getAudioTracks().length>0){
+          streamReceived=true; playRemoteStream(rs); setConnected(pName);
+        }
+      }
+    });
+  }
+  call.on('close',function(){ clearTimeout(iceRestartTimer); clearInterval(audioWatchdog); toast('Call khatam'); resetUI(); });
+  call.on('error',function(err){ console.error('Call error:',err); toast('Call error: '+err.type); resetUI(); });
+}
+
+// TURN-only fallback: agar direct P2P fail ho
+function _tryTurnOnly(failedCall,pName){
+  // Sirf TURN servers use karo (STUN hatao) — symmetric NAT ke liye
+  if(!failedCall||!failedCall.peerConnection) return;
+  try{
+    var pc=failedCall.peerConnection;
+    var conf=pc.getConfiguration();
+    conf.iceTransportPolicy='relay'; // sirf TURN
+    pc.setConfiguration(conf);
+    pc.restartIce();
+    console.log('Switched to TURN-only relay mode');
+  }catch(e){ console.warn('TURN-only switch failed:',e); }
+}
+function showCallScreen(name,col){
+  document.getElementById('mainTabs').style.display='none';
+  document.querySelectorAll('.screen').forEach(function(s){s.style.display='none';});
+  document.getElementById('callScreen').style.display='flex';
+  var bg=CBGS[col]||'rgba(124,58,237,0.18)';
+  var av=document.getElementById('callAv');
+  av.style.background=bg; av.style.color=col||'#a78bfa'; av.textContent=initials(name);
+  document.getElementById('peerNm').textContent=name;
+  document.getElementById('cStat').textContent='Jod rahe hain...';
+  document.getElementById('pulseRing').style.display='block';
+  // Reset video area
+  document.getElementById('videoArea').classList.remove('active');
+  document.getElementById('avWrap').style.display='';
+  document.getElementById('videoBtn').style.display='none';
+  document.getElementById('camFlipBtn').style.display='none';
+  document.getElementById('remoteVideo').srcObject=null;
+  document.getElementById('localVideo').srcObject=null;
+}
+function setConnected(name){
+  document.getElementById('cStat').textContent='Baat chal rahi hai ✓';
+  document.getElementById('pulseRing').style.display='none';
+  document.querySelectorAll('.wb').forEach(function(w){w.classList.add('on');});
+  secs=0; clearInterval(timerInt);
+  timerInt=setInterval(function(){
+    secs++;
+    document.getElementById('timerEl').textContent=String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0');
+  },1000);
+  toast(name+' se jud gaye!');
+  if(navigator.wakeLock){ navigator.wakeLock.request('screen').then(function(wl){wakeLock=wl;}).catch(function(){}); }
+}
+function toggleVideo(){
+  if(!localStream)return;
+  isVideoOff=!isVideoOff;
+  localStream.getVideoTracks().forEach(function(t){t.enabled=!isVideoOff;});
+  var lv=document.getElementById('localVideo');
+  lv.style.opacity=isVideoOff?'0.2':'1';
+  var btn=document.getElementById('videoBtn');
+  btn.innerHTML=isVideoOff?'&#128247;':'&#128249;';
+  btn.className='cbtn'+(isVideoOff?'':' video-on');
+  toast(isVideoOff?'Camera band':'Camera on');
+}
+
+async function flipCamera(){
+  if(!localStream)return;
+  facingMode=(facingMode==='user')?'environment':'user';
+  var newStream;
+  try {
+    newStream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{facingMode:facingMode,width:{ideal:1280},height:{ideal:720}}
+    });
+  } catch(e){ toast('Camera flip nahi hua'); facingMode=(facingMode==='user')?'environment':'user'; return; }
+  var oldVideoTrack=localStream.getVideoTracks()[0];
+  var newVideoTrack=newStream.getVideoTracks()[0];
+  // Peer connection mein replace karo
+  if(currentCall&&currentCall.peerConnection){
+    var sender=currentCall.peerConnection.getSenders().find(function(s){return s.track&&s.track.kind==='video';});
+    if(sender) sender.replaceTrack(newVideoTrack).catch(function(){});
+  }
+  if(oldVideoTrack) oldVideoTrack.stop();
+  localStream.removeTrack(oldVideoTrack);
+  localStream.addTrack(newVideoTrack);
+  document.getElementById('localVideo').srcObject=localStream;
+  toast(facingMode==='user'?'Front camera':'Back camera');
+}
+
+function toggleMute(){
+  if(!localStream)return; isMuted=!isMuted;
+  localStream.getAudioTracks().forEach(function(t){t.enabled=!isMuted;});
+  var btn=document.getElementById('muteBtn');
+  btn.innerHTML=isMuted?'&#128263;':'&#127897;&#65039;';
+  btn.className='cbtn'+(isMuted?' off':'');
+  toast(isMuted?'Mute':'Unmute');
+}
+function toggleSpeaker(){
+  isSpeakerOff=!isSpeakerOff;
+  document.getElementById('remoteAudio').muted=isSpeakerOff;
+  var btn=document.getElementById('spkBtn');
+  btn.innerHTML=isSpeakerOff?'&#128264;':'&#128266;';
+  btn.className='cbtn'+(isSpeakerOff?' off':'');
+  toast(isSpeakerOff?'Speaker band':'Speaker on');
+}
+function endCall(){
+  if(currentCall){try{currentCall.close();}catch(e){}currentCall=null;}
+  resetUI(); toast('Call khatam');
+}
+function resetUI(){
+  if(localStream){localStream.getTracks().forEach(function(t){t.stop();});localStream=null;}
+  if(wakeLock){try{wakeLock.release();}catch(e){}wakeLock=null;}
+  // Remote audio saaf karo
+  var ra=document.getElementById('remoteAudio');
+  try{ra.pause();}catch(e){}
+  ra.srcObject=null;
+  // Video streams saaf karo
+  var rv=document.getElementById('remoteVideo'); rv.srcObject=null;
+  var lv=document.getElementById('localVideo'); lv.srcObject=null;
+  document.getElementById('videoArea').classList.remove('active');
+  document.getElementById('avWrap').style.display='';
+  document.getElementById('videoBtn').style.display='none';
+  document.getElementById('camFlipBtn').style.display='none';
+  isVideoOff=false; isVideoCall=false; facingMode='user';
+  // Tap button bhi hata do agar tha
+  var tb=document.getElementById('tapToHearBtn'); if(tb) tb.remove();
+  clearInterval(timerInt); isMuted=false; isSpeakerOff=false;
+  document.getElementById('callScreen').style.display='none';
+  document.getElementById('mainTabs').style.display='flex';
+  document.querySelectorAll('.screen').forEach(function(s){s.style.display='none';});
+  var ds=document.getElementById('screen-dialpad');
+  ds.style.display='flex'; ds.classList.add('active');
+  document.getElementById('tab-dialpad').classList.add('active');
+  document.getElementById('tab-contacts').classList.remove('active');
+  document.getElementById('timerEl').textContent='00:00';
+  document.querySelectorAll('.wb').forEach(function(w){w.classList.remove('on');});
+  document.getElementById('muteBtn').innerHTML='&#127897;&#65039;'; document.getElementById('muteBtn').className='cbtn';
+  document.getElementById('spkBtn').innerHTML='&#128266;'; document.getElementById('spkBtn').className='cbtn';
+  // Reset call type buttons
+  setCallType('voice');
+}
+
+function tryInit(){ if(typeof Peer!=='undefined'){initPeer();}else{setTimeout(tryInit,300);} }
+
+// Naam auto-save
+document.getElementById('myName').addEventListener('input',function(){
+  localStorage.setItem('vlMyName', this.value);
+});
+
+// Saved naam load karo
+(function(){
+  var savedName=localStorage.getItem('vlMyName');
+  if(savedName) document.getElementById('myName').value=savedName;
+})();
+
+// ID reset — naya ID banao
+function resetMyId(){
+  if(!confirm('ID reset karne se aapka purana ID kaam nahi karega.\nKya aap sure hain?')) return;
+  localStorage.removeItem('vlMyPeerId');
+  if(peer){ try{peer.destroy();}catch(e){} peer=null; }
+  setStatus('Jod raha hai...','red');
+  document.getElementById('callBtn').disabled=true;
+  tryInit();
+  toast('Naya ID mil raha hai...',2500);
+}
+
+tryInit();
+</script>
+</body>
+</html>
